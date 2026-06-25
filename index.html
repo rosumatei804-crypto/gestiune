@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Gestiune Vopsele Amsterdam</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #2b579a;
+            --success-color: #107c41;
+            --danger-color: #a80000;
+            --warning-color: #d83b01;
+            --bg-color: #f3f2f1;
+            --text-color: #323130;
+        }
+
+        /* Stiluri pentru ecranul de blocare */
+        #lock-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #1e1e1e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 99999;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .login-box h2 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .login-box input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            font-size: 18px;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            outline: none;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .login-box input[type="password"]:focus {
+            border-color: var(--primary-color);
+        }
+
+        .btn-login {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+        }
+
+        .btn-login:hover {
+            background-color: #1a3a6c;
+        }
+
+        #error-msg {
+            color: var(--danger-color);
+            font-weight: bold;
+            margin-top: 15px;
+            display: none;
+        }
+
+        /* Stilurile aplicației tale */
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            font-size: 18px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 32px;
+        }
+
+        .mode-selector {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .mode-btn {
+            font-size: 22px;
+            padding: 15px 40px;
+            border: 3px solid #ccc;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            background: #fff;
+            flex: 1;
+            max-width: 350px;
+            text-align: center;
+        }
+
+        .mode-btn.active-intrare {
+            background-color: var(--success-color);
+            color: white;
+            border-color: var(--success-color);
+            box-shadow: 0 4px 10px rgba(16, 124, 65, 0.3);
+        }
+
+        .mode-btn.active-iesire {
+            background-color: var(--danger-color);
+            color: white;
+            border-color: var(--danger-color);
+            box-shadow: 0 4px 10px rgba(168, 0, 0, 0.3);
+        }
+
+        .panel-section {
+            background: #eff6fc;
+            padding: 20px;
+            border: 1px solid #addeff;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .panel-section.iesire-panel {
+            background: #fdf3f3;
+            border-color: #f8d7da;
+        }
+
+        .upload-actions {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .upload-btn-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            cursor: pointer;
+        }
+
+        .btn-upload {
+            border: 2px solid #106ebe;
+            color: #106ebe;
+            background-color: white;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .upload-btn-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .btn-finalize {
+            background-color: var(--success-color);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 6px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .btn-finalize:hover { background-color: #0b592e; }
+        .btn-finalize.btn-vanzare { background-color: var(--danger-color); }
+        .btn-finalize.btn-vanzare:hover { background-color: #800000; }
+
+        .scan-section {
+            background: #f9f9f9;
+            padding: 25px;
+            border: 2px dashed #bbb;
+            border-radius: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        input[type="number"], input[type="text"] {
+            font-size: 24px;
+            padding: 12px;
+            border: 2px solid #777;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 8px rgba(43, 87, 154, 0.4);
+        }
+
+        #barcode-input {
+            width: 350px;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+
+        #qty-input {
+            width: 100px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        #status-alert {
+            text-align: center;
+            padding: 15px;
+            margin-bottom: 25px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .alert-success { background-color: #dff0d8; color: #3c763d; border: 1px solid #d6e9c6; }
+        .alert-danger { background-color: #f2dede; color: #a94442; border: 1px solid #ebccd1; }
+        .alert-warning { background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+
+        .table-section {
+            margin-top: 30px;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 18px;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 19px;
+        }
+
+        tr:nth-child(even) { background-color: #f9f9f9; }
+
+        .qty-badge {
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 4px;
+            background: #e1dfdd;
+        }
+
+        .qty-badge-scan {
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 4px;
+            background: #fff3cd;
+            border: 1px solid #ffda6a;
+        }
+
+        .qty-badge-vanzare {
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 4px;
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+
+        .status-ok { color: var(--success-color); font-weight: bold; }
+        .status-lipsa { color: var(--warning-color); font-weight: bold; }
+        .status-surplus { color: var(--danger-color); font-weight: bold; }
+        .status-direct { color: #004b87; font-style: italic; font-weight: bold; }
+        
+        .empty-cart-message {
+            text-align: center;
+            color: #777;
+            font-style: italic;
+            padding: 20px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ECRANUL DE BLOCARE -->
+<div id="lock-screen">
+    <div class="login-box">
+        <h2>🔒 Sistem Protejat</h2>
+        <p>Introdu parola pentru a accesa gestiunea:</p>
+        <input type="password" id="password-field" placeholder="Parolă" onkeydown="checkPasswordKey(event)">
+        <button class="btn-login" onclick="verifyPassword()">Accesează</button>
+        <div id="error-msg">Parolă incorectă! Încearcă din nou.</div>
+    </div>
+</div>
+
+<!-- APLICAȚIA PROPRIU-ZISĂ -->
+<div class="container">
+    <h1>Sistem Control Gestiune Vopsele Amsterdam</h1>
+
+    <!-- 1. SELECTOR MOD LUCRU -->
+    <div class="mode-selector">
+        <div id="btn-intrare" class="mode-btn active-intrare" onclick="setMode('INTRARE')">📥 ADĂUGARE PRODUSE (ZONĂ TEMPORARĂ)</div>
+        <div id="btn-iesire" class="mode-btn" onclick="setMode('IESIRE')">💸 VÂNZARE PRODUSE (COȘ TEMPORAR)</div>
+    </div>
+
+    <!-- 2. PANOU CONTROL MOD INTRARE -->
+    <div id="intrare-panel" class="panel-section">
+        <h3>1. Proces de recepție / adăugare marfă</h3>
+        <p>Scanează produsele pentru a le aduna în zona temporară. Opțional, poți încărca o factură pentru verificare.</p>
+        <div class="upload-actions">
+            <div class="upload-btn-wrapper">
+                <button class="btn-upload">📂 Opțional: Încarcă Factură (Excel / CSV)</button>
+                <input type="file" id="excel-file" accept=".xlsx, .xls, .csv" onchange="incarcaFactura(event)">
+            </div>
+            <button id="btn-finalizeaza-intrare" class="btn-finalize" onclick="finalizeazaIntrareInStoc()">📥 Finalizează și Încarcă în Stocul Real</button>
+        </div>
+        <div id="file-info" style="margin-top: 15px; font-weight: bold; color: var(--primary-color);">Mod liber activ: Produsele scanate vor merge direct în stoc la finalizare (fără verificarea facturii).</div>
+    </div>
+
+    <!-- 3. PANOU CONTROL MOD IEȘIRE -->
+    <div id="iesire-panel" class="panel-section iesire-panel" style="display: none;">
+        <h3>🛒 Coș Cumpărături / Bon de Vânzare curent</h3>
+        <p>Scanează produsele pe care le dai. Ele se adună temporar aici, iar când ai terminat, apasă pe Finalizează Vânzarea.</p>
+        <div class="upload-actions">
+            <button id="btn-finalizeaza-vanzare" class="btn-finalize btn-vanzare" onclick="finalizeazaVanzareDinStoc()">💸 Finalizează Vânzarea (Scade din Stocul Real)</button>
+        </div>
+    </div>
+
+    <!-- 4. ZONA DE SCANARE AUTOMATĂ -->
+    <div class="scan-section">
+        <div class="input-group">
+            <label for="qty-input">Multiplicator Cantitate</label>
+            <input type="number" id="qty-input" value="1" min="1">
+        </div>
+        
+        <div class="input-group">
+            <label id="scan-label" for="barcode-input">Scanează pentru ADĂUGARE PRODUSE (ZONĂ TEMPORARĂ)</label>
+            <input type="text" id="barcode-input" placeholder="Faceți click aici pentru scanare">
+        </div>
+    </div>
+
+    <div id="status-alert"></div>
+
+    <!-- 5. TABEL RECONCILIERE / ADĂUGARE TEMPORARĂ -->
+    <div id="reconciliere-section" class="table-section">
+        <h2 id="reconciliere-title">📋 Zonă Temporară Recepție (Mod Liber - Fără Factură)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Cod Bare</th>
+                    <th>Cod Culoare</th>
+                    <th>Denumire</th>
+                    <th>Gramaj (ML)</th>
+                    <th id="th-factura" style="display:none;">Trebuie să am (Factură)</th>
+                    <th>Scanat Fizic (Acum)</th>
+                    <th>Status / Reconciliere</th>
+                </tr>
+            </thead>
+            <tbody id="reconciliere-table-body"></tbody>
+        </table>
+    </div>
+
+    <!-- 6. TABEL COȘ TEMPORAR VÂNZARE -->
+    <div id="cos-section" class="table-section" style="display: none;">
+        <h2>🛒 Produse Pregătite pentru Vânzare (Coș Curent)</h2>
+        <div id="cos-empty-msg" class="empty-cart-message">Coșul este gol. Scanează un produs în caseta de mai sus pentru a-l adăuga pe bon.</div>
+        <table id="cos-table" style="display: none;">
+            <thead>
+                <tr>
+                    <th>Cod Bare</th>
+                    <th>Cod Culoare</th>
+                    <th>Denumire</th>
+                    <th>Gramaj (ML)</th>
+                    <th>Cantitate de vândut</th>
+                    <th>Stoc disponibil rămas</th>
+                </tr>
+            </thead>
+            <tbody id="cos-table-body"></tbody>
+        </table>
+    </div>
+
+    <!-- 7. TABEL STOC REAL -->
+    <div class="table-section">
+        <h2>📦 Stoc Oficial în Depozit (Marfă Disponibilă Real)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Cod Bare</th>
+                    <th>Cod Culoare</th>
+                    <th>Denumire Culoare</th>
+                    <th>Gramaj (ML)</th>
+                    <th>Stoc Real Curent</th>
+                </tr>
+            </thead>
+            <tbody id="stoc-table-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // FUNCȚII SECURITATE PAROLĂ
+    function verifyPassword() {
+        const input = document.getElementById('password-field').value;
+        const correctPassword = "Ham78st3r?!";
+        const lockScreen = document.getElementById('lock-screen');
+        const errorMsg = document.getElementById('error-msg');
+
+        if (input === correctPassword) {
+            lockScreen.style.display = 'none'; // Ascunde ecranul de blocare
+            document.getElementById('barcode-input').focus(); // Auto-focus pe scanare
+            
+            // Re-atașăm click-ul pe ecran pentru focus doar DUPĂ deblocare
+            document.addEventListener('click', () => { 
+                if(lockScreen.style.display === 'none') {
+                    document.getElementById('barcode-input').focus(); 
+                }
+            });
+        } else {
+            errorMsg.style.display = 'block';
+            document.getElementById('password-field').value = "";
+        }
+    }
+
+    function checkPasswordKey(e) {
+        if (e.key === 'Enter') {
+            verifyPassword();
+        }
+    }
+
+    // DATE ȘI FUNCȚIONALITĂȚI LOGICĂ APLICAȚIE
+    let produse = [
+        { barcode: "8712079312347", codCuloare: 105, nume: "Titanium White", ml: 20,  stoc: 25, qtyFactura: 0, qtyScanataTemporar: 0, qtyVanzareTemporar: 0 },
+        { barcode: "8712079312345", codCuloare: 105, nume: "Titanium White", ml: 120, stoc: 15, qtyFactura: 0, qtyScanataTemporar: 0, qtyVanzareTemporar: 0 },
+        { barcode: "8712079312346", codCuloare: 105, nume: "Titanium White", ml: 500, stoc: 7,  qtyFactura: 0, qtyScanataTemporar: 0, qtyVanzareTemporar: 0 },
+        { barcode: "8712079312400", codCuloare: 268, nume: "Azo Yellow Light", ml: 120, stoc: 18, qtyFactura: 0, qtyScanataTemporar: 0, qtyVanzareTemporar: 0 },
+        { barcode: "8712079312500", codCuloare: 820, nume: "Graphite",       ml: 120, stoc: 12, qtyFactura: 0, qtyScanataTemporar: 0, qtyVanzareTemporar: 0 }
+    ];
+
+    let currentMode = 'INTRARE';
+    let areFacturaIncarcata = false;
+
+    const barcodeInput = document.getElementById('barcode-input');
+    const qtyInput = document.getElementById('qty-input');
+    const statusAlert = document.getElementById('status-alert');
+    const intrarePanel = document.getElementById('intrare-panel');
+    const iesirePanel = document.getElementById('iesire-panel');
+    const reconciliereSection = document.getElementById('reconciliere-section');
+    const cosSection = document.getElementById('cos-section');
+    const scanLabel = document.getElementById('scan-label');
+
+    function setMode(mode) {
+        currentMode = mode;
+        if (mode === 'INTRARE') {
+            document.getElementById('btn-intrare').className = 'mode-btn active-intrare';
+            document.getElementById('btn-iesire').className = 'mode-btn';
+            intrarePanel.style.display = 'block';
+            iesirePanel.style.display = 'none';
+            reconciliereSection.style.display = 'block';
+            cosSection.style.display = 'none';
+            if(scanLabel) scanLabel.innerText = "Scanează pentru ADĂUGARE PRODUSE (ZONĂ TEMPORARĂ)";
+        } else {
+            document.getElementById('btn-intrare').className = 'mode-btn';
+            document.getElementById('btn-iesire').className = 'mode-btn active-iesire';
+            intrarePanel.style.display = 'none';
+            iesirePanel.style.display = 'block';
+            reconciliereSection.style.display = 'none';
+            cosSection.style.display = 'block';
+            if(scanLabel) scanLabel.innerText = "Scanează pentru VÂNZARE (COȘ TEMPORAR)";
+        }
+        barcodeInput.focus();
+        randareTabele();
+    }
+
+    function incarcaFactura(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, {type: 'array'});
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            const jsonRows = XLSX.utils.sheet_to_json(worksheet);
+
+            produse.forEach(p => { p.qtyFactura = 0; p.qtyScanataTemporar = 0; });
+
+            jsonRows.forEach(row => {
+                let gasitCodBare = row.CodBare || row.Barcode || row.barcode;
+                let cantitateFacturata = parseInt(row.Cantitate || row.Qty || row.cantitate) || 0;
+                let prod = produse.find(p => p.barcode == gasitCodBare);
+                if (prod) prod.qtyFactura = cantitateFacturata;
+            });
+
+            areFacturaIncarcata = true;
+            document.getElementById('file-info').innerText = `Factură activă: "${file.name}". Sistemul verifică reconcilierea.`;
+            showAlert("📥 Factură încărcată cu succes! Începe scanarea comparativă.", true);
+            randareTabele();
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function finalizeazaIntrareInStoc() {
+        let totalAdaugat = 0;
+        produse.forEach(p => {
+            if (p.qtyScanataTemporar > 0) {
+                p.stoc += p.qtyScanataTemporar;
+                totalAdaugat += p.qtyScanataTemporar;
+                p.qtyScanataTemporar = 0;
+            }
+            p.qtyFactura = 0;
+        });
+        
+        areFacturaIncarcata = false;
+        document.getElementById('file-info').innerText = "Mod liber activ: Produsele scanate vor merge direct în stoc la finalizare (fără verificarea facturii).";
+        document.getElementById('excel-file').value = "";
+        showAlert(`✅ Reconciliere finalizată! S-au adăugat ${totalAdaugat} bucăți în stocul real!`, true);
+        playBeep('success');
+        randareTabele();
+    }
+
+    function finalizeazaVanzareDinStoc() {
+        let totalScazut = 0;
+        produse.forEach(p => {
+            if (p.qtyVanzareTemporar > 0) {
+                p.stoc -= p.qtyVanzareTemporar;
+                totalScazut += p.qtyVanzareTemporar;
+                p.qtyVanzareTemporar = 0;
+            }
+        });
+        showAlert(`💸 Vânzare finalizată! S-au scăzut ${totalScazut} produse din stocul real.`, true);
+        playBeep('success');
+        randareTabele();
+    }
+
+    function playBeep(type) {
+        try {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            if (type === 'success') { oscillator.frequency.setValueAtTime(1000, audioCtx.currentTime); oscillator.start(); oscillator.stop(audioCtx.currentTime + 0.12); }
+            else if (type === 'warning') { oscillator.frequency.setValueAtTime(450, audioCtx.currentTime); oscillator.start(); oscillator.stop(audioCtx.currentTime + 0.25); }
+            else { oscillator.frequency.setValueAtTime(250, audioCtx.currentTime); oscillator.start(); oscillator.stop(audioCtx.currentTime + 0.4); }
+        } catch (e) {}
+    }
+
+    barcodeInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const barcode = barcodeInput.value.trim();
+            const qty = parseInt(qtyInput.value) || 1;
+            if (barcode !== "") proceseazaScanare(barcode, qty);
+            barcodeInput.value = "";
+            qtyInput.value = "1"; 
+        }
+    });
+
+    function proceseazaScanare(barcode, cantitate) {
+        let prod = produse.find(p => p.barcode === barcode);
+        if (!prod) { showAlert(`❌ Codul [${barcode}] nu există în baza de date!`, false); playBeep('error'); return; }
+
+        if (currentMode === 'INTRARE') {
+            prod.qtyScanataTemporar += cantitate;
+            
+            if (!areFacturaIncarcata) {
+                showAlert(`➕ Adăugat temporar: +${cantitate} buc pentru [Cod ${prod.codCuloare}] (${prod.nume}).`, true);
+                playBeep('success');
+            } else {
+                if (prod.qtyScanataTemporar === prod.qtyFactura) { 
+                    showAlert(`✅ [Cod ${prod.codCuloare}] corect! Cantitatea scanată coincide cu factura.`, true); 
+                    playBeep('success'); 
+                } else if (prod.qtyScanataTemporar < prod.qtyFactura) {
+                    statusAlert.innerText = `⏳ Mai lipsesc ${prod.qtyFactura - prod.qtyScanataTemporar} buc. pentru [Cod ${prod.codCuloare}].`;
+                    statusAlert.className = 'alert-warning'; statusAlert.style.display = 'block'; 
+                    playBeep('success');
+                } else {
+                    statusAlert.innerText = `🚨 SURPLUS detectat la [Cod ${prod.codCuloare}]! Ai scanat mai mult decât în factură.`;
+                    statusAlert.className = 'alert-danger'; statusAlert.style.display = 'block'; 
+                    playBeep('warning');
+                }
+            }
+        } else {
+            let stocDisponibilViitor = prod.stoc - (prod.qtyVanzareTemporar + cantitate);
+            if (stocDisponibilViitor >= 0) {
+                prod.qtyVanzareTemporar += cantitate;
+                showAlert(`🛒 Adăugat în coș: ${cantitate} buc. din [Cod ${prod.codCuloare}].`, true);
+                playBeep('success');
+            } else {
+                let maximDisponibil = prod.stoc - prod.qtyVanzareTemporar;
+                showAlert(`❌ Stoc insuficient! În magazin mai sunt doar ${maximDisponibil} buc.`, false);
+                playBeep('error');
+            }
+        }
+        randareTabele();
+    }
+
+    function showAlert(message, isSuccess) {
+        statusAlert.innerText = message;
+        statusAlert.className = isSuccess ? 'alert-success' : 'alert-danger';
+        statusAlert.style.display = 'block';
+    }
+
+    function randareTabele() {
+        produse.sort((a, b) => {
+            if (a.codCuloare !== b.codCuloare) return a.codCuloare - b.codCuloare;
+            return a.ml - b.ml;
+        });
+
+        const thFactura = document.getElementById('th-factura');
+        const reconciliereTitle = document.getElementById('reconciliere-title');
+        
+        if (areFacturaIncarcata) {
+            if(thFactura) thFactura.style.display = "table-cell";
+            if(reconciliereTitle) reconciliereTitle.innerText = "📋 Zonă Verificare Inteligentă Factură (Ordonat după Cod și ML)";
+        } else {
+            if(thFactura) thFactura.style.display = "none";
+            if(reconciliereTitle) reconciliereTitle.innerText = "📋 Zonă Temporară Intrare Marfă (Mod Liber - Fără Factură)";
+        }
+
+        const reconciliereTbody = document.getElementById('reconciliere-table-body');
+        if(reconciliereTbody) {
+            reconciliereTbody.innerHTML = "";
+            produse.forEach(p => {
+                if (p.qtyScanataTemporar > 0 || (areFacturaIncarcata && p.qtyFactura > 0)) {
+                    let statusTd = "";
+                    let facturaTd = "";
+
+                    if (areFacturaIncarcata) {
+                        facturaTd = `<td><strong>${p.qtyFactura}</strong> buc</td>`;
+                        if (p.qtyScanataTemporar === p.qtyFactura) statusTd = `<td class="status-ok">✅ Corespunde</td>`;
+                        else if (p.qtyScanataTemporar < p.qtyFactura) statusTd = `<td class="status-lipsa">⏳ Incomplet (-${p.qtyFactura - p.qtyScanataTemporar} buc)</td>`;
+                        else statusTd = `<td class="status-surplus">🚨 Surplus (+${p.qtyScanataTemporar - p.qtyFactura} buc)</td>`;
+                    } else {
+                        statusTd = `<td class="status-direct">➕ Urmează să intre în stoc</td>`;
+                    }
+
+                    let tr = document.createElement('tr');
+                    tr.innerHTML = `<td><code>${p.barcode}</code></td><td><strong>${p.codCuloare}</strong></td><td>${p.nume}</td><td>${p.ml} ml</td>${facturaTd}<td><span class="qty-badge-scan">${p.qtyScanataTemporar} buc</span></td>${statusTd}`;
+                    reconciliereTbody.appendChild(tr);
+                }
+            });
+            
+            if (reconciliereTbody.innerHTML === "") {
+                reconciliereTbody.innerHTML = `<tr><td colspan="${areFacturaIncarcata ? 7 : 6}" class="empty-cart-message">Pregătit pentru scanare. Scrie cantitatea (opțional) și scanează un cod de bare.</td></tr>`;
+            }
+        }
+
+        const cosTbody = document.getElementById('cos-table-body');
+        const cosTable = document.getElementById('cos-table');
+        const cosEmptyMsg = document.getElementById('cos-empty-msg');
+        if(cosTbody && cosTable && cosEmptyMsg) {
+            cosTbody.innerHTML = "";
+            let produseInCos = 0;
+            produse.forEach(p => {
+                if (p.qtyVanzareTemporar > 0) {
+                    produseInCos++;
+                    let tr = document.createElement('tr');
+                    tr.innerHTML = `<td><code>${p.barcode}</code></td><td><strong>${p.codCuloare}</strong></td><td>${p.nume}</td><td>${p.ml} ml</td><td><span class="qty-badge-vanzare">${p.qtyVanzareTemporar} buc</span></td><td><strong>${p.stoc - p.qtyVanzareTemporar} buc</strong> rămase</td>`;
+                    cosTbody.appendChild(tr);
+                }
+            });
+            if (produseInCos > 0) { cosTable.style.display = 'table'; cosEmptyMsg.style.display = 'none'; }
+            else { cosTable.style.display = 'none'; cosEmptyMsg.style.display = 'block'; }
+        }
+
+        const stocTbody = document.getElementById('stoc-table-body');
+        if(stocTbody) {
+            stocTbody.innerHTML = "";
+            produse.forEach(p => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = `<td><code>${p.barcode}</code></td><td style="font-weight: bold; color: var(--primary-color);">${p.codCuloare}</td><td>${p.nume}</td><td><strong>${p.ml}</strong> ml</td><td><span class="qty-badge" style="${p.stoc < 3 ? 'background:#ffcccc; color:red;' : ''}">${p.stoc} buc</span></td>`;
+                stocTbody.appendChild(tr);
+            });
+        }
+    }
+
+    // Inițializare tabel la pornire
+    randareTabele();
+</script>
+
+</body>
+</html>
